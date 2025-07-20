@@ -1,0 +1,30 @@
+# Maven target directories
+**/target/
+
+# Eclipse/IntelliJ IDEA project files
+*.iml
+.idea/
+.classpath
+.project
+.settings/
+
+# OS generated files
+.DS_Store
+Thumbs.db
+
+# Logs
+*.log
+
+# Build output
+*.jar
+*.war
+*.ear
+
+# Terraform state
+terraform/*.tfstate
+terraform/*.tfstate.*
+terraform/.terraform/
+
+# Misc
+*.swp
+*~
