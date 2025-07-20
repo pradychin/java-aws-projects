@@ -2,7 +2,7 @@ name: Build and Deploy to ECS
 
 on:
   push:
-    branches: [ main, develop ]
+    branches: [ main, qa, prod ]
 
 env:
   AWS_REGION: us-east-1
