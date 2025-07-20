@@ -25,6 +25,14 @@ terraform/*.tfstate
 terraform/*.tfstate.*
 terraform/.terraform/
 
+# Terraform output and plan files
+*.tfplan
+plan_output.txt
+plan_human_readable.txt
+apply_output.txt
+destroy_output.txt
+resource_ids.txt
+
 # Misc
 *.swp
 *~

@@ -50,6 +50,7 @@ resource "aws_ecs_task_definition" "ebill_task" {
   requires_compatibilities = ["FARGATE"]
   cpu                      = "512"
   memory                   = "1024"
+  execution_role_arn       = aws_iam_role.ecs_task_execution_role.arn
 
   container_definitions = jsonencode([
     {
@@ -79,6 +80,27 @@ resource "aws_ecs_task_definition" "ebill_task" {
     }
   }
 }
+
+# ECS Task Execution Role for Fargate
+resource "aws_iam_role" "ecs_task_execution_role" {
+  name = "ecsTaskExecutionRole"
+  assume_role_policy = jsonencode({
+    Version = "2012-10-17"
+    Statement = [{
+      Action = "sts:AssumeRole"
+      Effect = "Allow"
+      Principal = {
+        Service = "ecs-tasks.amazonaws.com"
+      }
+    }]
+  })
+}
+
+resource "aws_iam_role_policy_attachment" "ecs_task_execution_role_policy" {
+  role       = aws_iam_role.ecs_task_execution_role.name
+  policy_arn = "arn:aws:iam::aws:policy/service-role/AmazonECSTaskExecutionRolePolicy"
+}
+
 
 resource "aws_ecs_service" "ebill_service" {
   name            = "ebill-service"
@@ -118,4 +140,41 @@ resource "aws_api_gateway_integration" "ecs_integration" {
   integration_http_method = "POST"
   type                    = "HTTP_PROXY"
   uri                     = "http://${aws_ecs_service.ebill_service.name}.ecs.${var.region}.amazonaws.com:8080/ebill/data"
+}
+
+# Output blocks for resource IDs and ARNs
+output "vpc_id" {
+  value = aws_vpc.main.id
+}
+
+output "subnet_id" {
+  value = aws_subnet.public.id
+}
+
+output "security_group_id" {
+  value = aws_security_group.ecs_sg.id
+}
+
+output "efs_file_system_id" {
+  value = aws_efs_file_system.ebill_efs.id
+}
+
+output "efs_mount_target_id" {
+  value = aws_efs_mount_target.efs_mount.id
+}
+
+output "ecs_cluster_id" {
+  value = aws_ecs_cluster.ebill_cluster.id
+}
+
+output "ecs_service_id" {
+  value = aws_ecs_service.ebill_service.id
+}
+
+output "ecs_task_definition_arn" {
+  value = aws_ecs_task_definition.ebill_task.arn
+}
+
+output "api_gateway_id" {
+  value = aws_api_gateway_rest_api.api.id
 }
