@@ -1,3 +1,10 @@
+# Output ECR repository URL
+output "ecr_repository_url" {
+  value = aws_ecr_repository.ebill.repository_url
+}
+resource "aws_ecr_repository" "ebill" {
+  name = "ebill"
+}
 provider "aws" {
   region = "us-east-1"
 }
@@ -106,7 +113,7 @@ resource "aws_ecs_service" "ebill_service" {
   name            = "ebill-service"
   cluster         = aws_ecs_cluster.ebill_cluster.id
   task_definition = aws_ecs_task_definition.ebill_task.arn
-  desired_count   = 1
+  desired_count   = 0
   launch_type     = "FARGATE"
   network_configuration {
     subnets          = [aws_subnet.public.id]
