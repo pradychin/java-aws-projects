@@ -1,0 +1,9 @@
+config:
+  target: "https://80by7zjcy3.execute-api.us-east-1.amazonaws.com"
+  phases:
+    - duration: 30
+      arrivalRate: 5
+scenarios:
+  - flow:
+      - get:
+          url: "/?name=Sireesha"

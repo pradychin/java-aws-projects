@@ -1,0 +1,22 @@
+# Terraform state
+terraform.tfstate
+terraform.tfstate.backup
+.plan.json
+.tfplan
+.terraform/
+
+# Logs and outputs
+*.txt
+*.log
+artillery_output.*
+apply-output*.txt
+terraform_destroy_output.txt
+
+# Java build artifacts
+/target/
+/*.jar
+
+# IDE-specific
+.vscode/
+.idea/
+*.iml
