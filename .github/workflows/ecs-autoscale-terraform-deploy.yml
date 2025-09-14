@@ -2,7 +2,7 @@ name: ecs-autoscale-terraform-deploy
 
 on:
   push:
-    branches: [ main ]
+    branches: [ main, qa, prod  ]
     paths:
       - 'ecs-autoscale-terraform/**'   # only run when this project changes
       - '.github/workflows/ecs-autoscale-terraform-deploy.yml'
