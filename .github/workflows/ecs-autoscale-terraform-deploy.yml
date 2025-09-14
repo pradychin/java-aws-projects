@@ -1,0 +1,56 @@
+name: ecs-autoscale-terraform-deploy
+
+on:
+  push:
+    branches: [ main ]
+    paths:
+      - 'ecs-autoscale-terraform/**'   # only run when this project changes
+      - '.github/workflows/ecs-autoscale-terraform-deploy.yml'
+
+env:
+  AWS_REGION: us-east-1
+  ECR_REPOSITORY: grinder
+  ECS_CLUSTER: grinder-cluster
+  ECS_SERVICE: grinder-svc
+
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+
+      - name: Build JAR
+        run: mvn -q -f parent-pom.xml -DskipTests package
+
+      - name: Configure AWS (use secrets for keys)
+        uses: aws-actions/configure-aws-credentials@v4
+        with:
+          aws-access-key-id:     ${{ secrets.AWS_ACCESS_KEY_ID }}
+          aws-secret-access-key: ${{ secrets.AWS_SECRET_ACCESS_KEY }}
+          aws-region:            ${{ env.AWS_REGION }}
+
+      - name: Login to ECR
+        id: login-ecr
+        uses: aws-actions/amazon-ecr-login@v2
+
+      - name: Build, tag, push
+        env:
+          ECR_REGISTRY: ${{ steps.login-ecr.outputs.registry }}
+        run: |
+          docker build -t $ECR_REGISTRY/${{ env.ECR_REPOSITORY }}:latest .
+          docker push    $ECR_REGISTRY/${{ env.ECR_REPOSITORY }}:latest
+
+      - name: Force ECS deploy
+        run: |
+          aws ecs update-service \
+            --cluster "${{ env.ECS_CLUSTER }}" \
+            --service "${{ env.ECS_SERVICE }}" \
+            --force-new-deployment >/dev/null
+          aws ecs wait services-stable \
+            --cluster "${{ env.ECS_CLUSTER }}" \
+            --services "${{ env.ECS_SERVICE }}"
