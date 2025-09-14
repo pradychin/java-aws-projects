@@ -3,6 +3,9 @@ name: Build and Deploy to ECS
 on:
   push:
     branches: [ main, qa, prod ]
+    paths:
+      - 'ebill/**'
+      - '.github/workflows/ebill-microservice-deploy.yml'
 
 env:
   AWS_REGION: us-east-1
