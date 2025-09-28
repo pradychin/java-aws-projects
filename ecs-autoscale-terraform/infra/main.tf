@@ -45,6 +45,7 @@ resource "aws_ecr_repository" "app" {
   name                 = var.ecr_repo_name
   image_tag_mutability = "MUTABLE"
   image_scanning_configuration { scan_on_push = true }
+  force_delete = true  # add this to allow destroy even if images exist
 }
 
 ############################
@@ -52,6 +53,11 @@ resource "aws_ecr_repository" "app" {
 ############################
 resource "aws_cloudwatch_log_group" "ecs" {
   name              = "/ecs/${var.app_name}"
+  retention_in_days = 7
+}
+
+resource "aws_cloudwatch_log_group" "lambda_metric" {
+  name              = "/aws/lambda/${var.app_name}-metric"
   retention_in_days = 7
 }
 
@@ -140,9 +146,10 @@ resource "aws_lb_target_group" "app" {
     unhealthy_threshold = 2
     timeout             = 5
     interval            = 10
-    path                = "/actuator/health"
+    path                = var.health_check_path   # <-- was "/actuator/health"
     matcher             = "200-399"
   }
+
 }
 
 resource "aws_lb_listener" "http" {
@@ -211,6 +218,16 @@ resource "aws_ecs_service" "app" {
     container_port   = var.container_port
   }
 
+    # Allow time for the app to boot before health evaluations
+    health_check_grace_period_seconds = var.health_check_grace_period_seconds
+
+    # Safer deployments: auto-rollback on failed deployments
+    deployment_circuit_breaker {
+      enable   = true
+      rollback = true
+    }
+
+
   depends_on = [aws_lb_listener.http]
 }
 
@@ -270,6 +287,8 @@ resource "aws_lambda_function" "metric" {
       METRIC_NAME      = var.custom_metric_name
     }
   }
+
+  depends_on = [aws_cloudwatch_log_group.lambda_metric]
 }
 
 resource "aws_cloudwatch_event_rule" "schedule" {

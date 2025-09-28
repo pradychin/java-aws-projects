@@ -9,6 +9,8 @@ import com.example.utils.SeasonUtil;
 public class HelloController {
     @GetMapping("/hello")
     public String hello() {
+
+        System.out.println("HelloController.hello() called");
         return "hello from grinder — " + SeasonUtil.seasonalMessage(LocalDate.now());
     }
 }
