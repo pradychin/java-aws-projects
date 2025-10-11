@@ -4,8 +4,8 @@ variable "ecr_repo_name"      { default = "grinder" }
 variable "container_port"     { default = 8080 }
 
 # Keep costs low by default
-variable "min_capacity"       { default = 0 }
-variable "max_capacity"       { default = 2 }
+variable "min_capacity"       { default = 1 }
+variable "max_capacity"       { default = 4 }
 
 # Lambda schedule (reduce invocations while idle)
 variable "lambda_schedule_expression" { default = "rate(5 minutes)" }
@@ -57,6 +57,6 @@ variable "health_check_grace_period_seconds" {
 variable "desired_count" {
   description = "Initial desired task count for the ECS service (use 1 for first bring-up, 0 to stop for cost)."
   type        = number
-  default     = 0
+  default     = 1
 }
 
