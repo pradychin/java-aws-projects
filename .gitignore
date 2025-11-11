@@ -1,38 +1,48 @@
-# Maven target directories
+# ----------------------
+# Maven build artifacts
 **/target/
+*.jar
+*.war
+*.ear
 
-# Eclipse/IntelliJ IDEA project files
+# ----------------------
+# IDE/project files
 *.iml
 .idea/
 .classpath
 .project
 .settings/
 
-# OS generated files
+# ----------------------
+# OS-generated files
 .DS_Store
 Thumbs.db
 
-# Logs
+# ----------------------
+# Logs and outputs
 *.log
+*.txt
+*.swp
+*~
+artillery_output.*
+apply-output*.txt
+terraform_destroy_output.txt
 
-# Build output
-*.jar
-*.war
-*.ear
-
-# Terraform state
-terraform/*.tfstate
-terraform/*.tfstate.*
-terraform/.terraform/
-
-# Terraform output and plan files
+# ----------------------
+# Terraform files
+terraform.tfstate
+terraform.tfstate.backup
 *.tfplan
 plan_output.txt
 plan_human_readable.txt
-apply_output.txt
+plan.json
 destroy_output.txt
 resource_ids.txt
+.terraform/
+terraform/.terraform/
+terraform/*.tfstate
+terraform/*.tfstate.*
 
-# Misc
-*.swp
-*~
+# ----------------------
+# Optional: VSCode settings
+.vscode/

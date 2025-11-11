@@ -1,10 +1,10 @@
 # PowerShell script to SCP .bin files to EC2 and SSH to mount EFS
 
 # --- 🔧 CONFIGURATION ---
-$EC2_IP = "<REPLACE_WITH_EC2_PUBLIC_IP>"          # from terraform output
+$EC2_IP = "44.214.44.221"          # from terraform output
 $KEY_PATH = "$env:USERPROFILE\.ssh\ebill-key"   # private key path
-$BIN_SRC = "C:\Path\To\sample-bin-files"        # folder containing .bin files
-$EFS_ID = "<REPLACE_WITH_EFS_ID>"                 # from terraform output
+$BIN_SRC = "C:\Users\Owner\Downloads\sample-bin-files"        # folder containing .bin files
+$EFS_ID = "fs-08f16d565cb79e5f3"                 # from terraform output
 
 # --- 🟡 COPY .bin FILES TO EC2 ---
 Write-Output "📤 Copying .bin files to EC2..."

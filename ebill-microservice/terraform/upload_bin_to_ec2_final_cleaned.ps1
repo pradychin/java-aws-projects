@@ -9,7 +9,8 @@ $EFS_ID = "fs-08f16d565cb79e5f3"                        # from terraform output
 # --- 🟡 COPY .bin FILES TO EC2 ---
 Write-Output "📤 Copying .bin files to EC2..."
 $sourceFiles = Join-Path $BIN_SRC "*.bin"
-scp -i $KEY_PATH $sourceFiles ec2-user@$EC2_IP:/home/ec2-user/
+scp -i $KEY_PATH $sourceFiles "ec2-user@$EC2_IP:'/home/ec2-user/'"
+
 
 # --- 🟢 SSH INTO EC2 AND MOUNT EFS ---
 Write-Output "🔧 Mounting EFS and moving .bin files..."

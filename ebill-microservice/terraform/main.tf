@@ -4,9 +4,65 @@ output "ecr_repository_url" {
 }
 resource "aws_ecr_repository" "ebill" {
   name = "ebill"
+  force_delete = true
 }
 provider "aws" {
   region = "us-east-1"
+}
+
+# -------------------------------------------
+# EC2 Key Pair (replace with your public key)
+# -------------------------------------------
+resource "aws_key_pair" "ec2_key" {
+  key_name   = "ebill-key"
+  public_key = file("~/.ssh/ebill-key.pub")  # Adjust path if needed
+}
+
+# -------------------------------------------
+# EC2 Security Group (allows SSH)
+# -------------------------------------------
+resource "aws_security_group" "ec2_sg" {
+  name        = "ec2-sg"
+  description = "Allow SSH access"
+  vpc_id      = aws_vpc.main.id
+
+  ingress {
+    from_port   = 22
+    to_port     = 22
+    protocol    = "tcp"
+    cidr_blocks = ["0.0.0.0/0"]  # For demo purposes; restrict as needed
+  }
+
+  egress {
+    from_port   = 0
+    to_port     = 0
+    protocol    = "-1"
+    cidr_blocks = ["0.0.0.0/0"]
+  }
+}
+
+# -------------------------------------------
+# EC2 Instance in same VPC/Subnet as EFS
+# -------------------------------------------
+resource "aws_instance" "efs_helper_ec2" {
+  ami                         = "ami-0c02fb55956c7d316"  # Amazon Linux 2 in us-east-1
+  instance_type               = "t2.micro"
+  subnet_id                   = aws_subnet.public.id
+  vpc_security_group_ids      = [aws_security_group.ec2_sg.id]
+  key_name                    = aws_key_pair.ec2_key.key_name
+  associate_public_ip_address = true
+
+  tags = {
+    Name = "efs-helper-ec2"
+  }
+
+  user_data = <<-EOF
+              #!/bin/bash
+              yum update -y
+              yum install -y amazon-efs-utils
+              mkdir -p /mnt/efs
+              mount -t efs ${aws_efs_file_system.ebill_efs.id}:/ /mnt/efs
+              EOF
 }
 
 resource "aws_vpc" "main" {
@@ -149,6 +205,95 @@ resource "aws_api_gateway_integration" "ecs_integration" {
   uri                     = "http://${aws_ecs_service.ebill_service.name}.ecs.${var.region}.amazonaws.com:8080/ebill/data"
 }
 
+# ------------------------
+# Internet Gateway
+# ------------------------
+resource "aws_internet_gateway" "igw" {
+  vpc_id = aws_vpc.main.id
+  tags = {
+    Name = "ebill-igw"
+  }
+}
+
+# ------------------------
+# Updated Route Table
+# ------------------------
+resource "aws_route_table" "main_rt" {
+  vpc_id = aws_vpc.main.id
+
+  route {
+    cidr_block = "0.0.0.0/0"
+    gateway_id = aws_internet_gateway.igw.id
+  }
+
+  tags = {
+    Name = "ebill-main-rt"
+  }
+}
+
+# ------------------------
+# Associate Subnet with Route Table
+# ------------------------
+resource "aws_route_table_association" "public_assoc" {
+  subnet_id      = aws_subnet.public.id
+  route_table_id = aws_route_table.main_rt.id
+}
+
+# Add this at the end of your existing main.tf
+
+resource "aws_vpc_endpoint" "efs_endpoint" {
+  vpc_id            = aws_vpc.main.id
+  service_name      = "com.amazonaws.us-east-1.efs"
+  vpc_endpoint_type = "Interface"
+#   subnet_ids        = [aws_subnet.main.id]  # Adjust if using multiple subnets
+  subnet_ids = [aws_subnet.public.id]
+
+  security_group_ids = [aws_security_group.efs_sg.id]  # Ensure this SG allows TCP 2049
+
+  private_dns_enabled = true
+
+  tags = {
+    Name = "efs-endpoint"
+  }
+}
+
+resource "aws_security_group" "efs_sg" {
+  name        = "efs-sg"
+  description = "Allow NFS access to EFS"
+  vpc_id      = aws_vpc.main.id
+
+  ingress {
+    description      = "Allow NFS from VPC"
+    from_port        = 2049
+    to_port          = 2049
+    protocol         = "tcp"
+    cidr_blocks      = ["10.0.0.0/16"] # or more restrictive like ECS SG CIDR or SG ref
+  }
+
+  egress {
+    from_port        = 0
+    to_port          = 0
+    protocol         = "-1"
+    cidr_blocks      = ["0.0.0.0/0"]
+  }
+
+  tags = {
+    Name = "efs-sg"
+  }
+}
+
+# ------------------------
+# Outputs for Debugging
+# ------------------------
+output "internet_gateway_id" {
+  value = aws_internet_gateway.igw.id
+}
+
+output "route_table_id" {
+  value = aws_route_table.main_rt.id
+}
+
+
 # Output blocks for resource IDs and ARNs
 output "vpc_id" {
   value = aws_vpc.main.id
@@ -184,4 +329,10 @@ output "ecs_task_definition_arn" {
 
 output "api_gateway_id" {
   value = aws_api_gateway_rest_api.api.id
+}
+output "ec2_public_ip" {
+  value = aws_instance.efs_helper_ec2.public_ip
+}
+output "ec2_instance_id" {
+  value = aws_instance.efs_helper_ec2.id
 }
