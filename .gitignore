@@ -46,3 +46,24 @@ terraform/*.tfstate.*
 # ----------------------
 # Optional: VSCode settings
 .vscode/
+
+# Maven build output
+**/target/
+
+# JARs
+**/*.jar
+**/*.war
+**/*.ear
+
+# IDE settings
+.idea/
+.vscode/
+*.iml
+
+# OS files
+.DS_Store
+Thumbs.db
+
+# Python cache
+**/__pycache__/
+**/*.pyc
